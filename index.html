@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cursor Interaction</title>
+    <style>
+        body {
+            padding: 0;
+            margin: 0;
+            overscroll-behavior: none;
+            background-color: #000;
+            overflow: hidden;
+        }
+        a {
+            text-decoration: none;
+            color: black;
+            margin-left: 1em;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        a img.icon {
+            display: inline-block;
+            margin: 0 0 0.1em 0.3em;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        // Initialize variables
+        let mouseMoved = false;
+        const pointer = { x: 0.5 * window.innerWidth, y: 0.5 * window.innerHeight };
+        const params = { 
+            pointsNumber: 40, 
+            widthFactor: 0.3, 
+            mouseThreshold: 0.6, 
+            spring: 0.4, 
+            friction: 0.5 
+        };
+
+        // Array to hold the trail points
+        const points = [];
+        for (let i = 0; i < params.pointsNumber; i++) {
+            points.push({ x: pointer.x, y: pointer.y, vx: 0, vy: 0 });
+        }
+
+        let canvas, ctx;
+
+        // Set up the canvas
+        function setupCanvas() {
+            canvas = document.getElementById('canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx = canvas.getContext('2d');
+        }
+
+        // Update the pointer position based on mouse movement
+        function updateMousePosition(ex, ey) {
+            pointer.x = ex;
+            pointer.y = ey;
+        }
+
+        // Event listeners
+        window.addEventListener('mousemove', (event) => {
+            updateMousePosition(event.clientX, event.clientY);
+            mouseMoved = true;
+        });
+
+        window.addEventListener('resize', setupCanvas);
+
+        // Update the positions of the points
+        function update() {
+            if (!mouseMoved) return;
+
+            // Update the first point to follow the cursor
+            const p0 = points[0];
+            p0.vx += params.spring * (pointer.x - p0.x);
+            p0.vy += params.spring * (pointer.y - p0.y);
+            p0.vx *= params.friction;
+            p0.vy *= params.friction;
+            p0.x += p0.vx;
+            p0.y += p0.vy;
+
+            // Update subsequent points to follow the previous point
+            for (let i = 1; i < points.length; i++) {
+                const p = points[i];
+                const target = points[i - 1];
+                p.vx += params.spring * (target.x - p.x);
+                p.vy += params.spring * (target.y - p.y);
+                p.vx *= params.friction;
+                p.vy *= params.friction;
+                p.x += p.vx;
+                p.y += p.vy;
+            }
+        }
+
+        // Draw the trail on the canvas
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < points.length - 1; i++) {
+                const p1 = points[i];
+                const p2 = points[i + 1];
+                const hue = (i / (points.length - 1)) * 360;
+                ctx.strokeStyle = `hsl(${hue}, 100%, 50%)`;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            update();
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize and start the animation
+        setupCanvas();
+        animate();
+    </script>
+</body>
+</html>
